@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timer and Countdown</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+  .screen.active { display: flex; }
+
+  /* ══════════════════════════════
+     MENU SCREEN
+  ══════════════════════════════ */
+  #menu-screen {
+    flex-direction: row;
+    gap: 0;
+    width: 640px;
+    height: 340px;
+    border: 3px solid #555;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .menu-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 22px;
+    cursor: pointer;
+    border: none;
+    gap: 10px;
+    transition: filter 0.15s;
+  }
+  .menu-btn:active { filter: brightness(0.88); }
+  .menu-btn:first-child { background: #e8f5e8; border-right: 3px solid #555; }
+  .menu-btn:last-child  { background: #ffffff; }
+
+  .menu-btn span {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #111;
+  }
+
+  .arrow-svg { width: 140px; height: 140px; }
+
+  /* ══════════════════════════════
+     SHARED DISPLAY
+  ══════════════════════════════ */
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 26px;
+    color: #222;
+    letter-spacing: 1px;
+  }
+
+  .display-wrapper {
+    background: #dce3f8;
+    border: 3px solid #222;
+    border-radius: 18px;
+    padding: 18px 36px 24px 36px;
+    margin-bottom: 26px;
+    width: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 2px 4px 10px rgba(0,0,0,0.15);
+  }
+
+  .time-display {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 5.5rem;
+    color: #111;
+    letter-spacing: 4px;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .ms-display {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 1.1rem;
+    color: #111;
+    align-self: flex-end;
+    margin-top: 4px;
+    letter-spacing: 2px;
+  }
+
+  /* ══════════════════════════════
+     STOPWATCH SCREEN
+  ══════════════════════════════ */
+  .sw-buttons { display: flex; gap: 40px; }
+
+  .sw-btn {
+    width: 200px; height: 80px;
+    font-size: 1.8rem; font-weight: bold;
+    border: 3px solid #222; border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+    transition: filter 0.1s, transform 0.1s;
+  }
+  .sw-btn:active { filter: brightness(0.85); transform: translateY(2px); }
+
+  #sw-start-btn           { background: #22dd22; color: #111; }
+  #sw-start-btn.running   { background: #ffaa00; color: #111; }
+  #sw-clear-btn           { background: #ee1111; color: #111; }
+
+  /* ══════════════════════════════
+     COUNTDOWN SCREEN
+  ══════════════════════════════ */
+  .cd-keypad {
+    display: grid;
+    grid-template-columns: repeat(6, 78px);
+    grid-template-rows: repeat(2, 68px);
+    gap: 8px;
+  }
+
+  .cd-key {
+    font-size: 1.8rem; font-weight: bold;
+    border: 3px solid #222; border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 2px 3px 6px rgba(0,0,0,0.2);
+    transition: filter 0.1s, transform 0.1s;
+    color: #111;
+  }
+  .cd-key:active { filter: brightness(0.82); transform: translateY(2px); }
+
+  .cd-key.num   { background: #22dd22; }
+  .cd-key.set   { background: #22dd22; font-size: 1.5rem; }
+  .cd-key.clear { background: #c8c8c8; font-size: 1.5rem; }
+
+  /* ══════════════════════════════
+     BACK BAR
+  ══════════════════════════════ */
+  .back-bar {
+    width: 520px;
+    background: #1a44bb;
+    border-radius: 0 0 6px 6px;
+    margin-top: 20px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: filter 0.1s;
+  }
+  .back-bar:hover  { filter: brightness(1.15); }
+  .back-bar:active { filter: brightness(0.85); }
+  .back-bar svg    { width: 28px; height: 22px; margin-right: 8px; }
+  .back-bar span   { color: #fff; font-size: 1.2rem; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ MENU ══════════ -->
+<div id="menu-screen" class="screen active">
+  <button class="menu-btn" onclick="showScreen('stopwatch-screen')">
+    <span>Stopwatch</span>
+    <svg class="arrow-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gArrow" x1="30%" y1="10%" x2="70%" y2="90%">
+          <stop offset="0%"   stop-color="#aaffaa"/>
+          <stop offset="50%"  stop-color="#33ee33"/>
+          <stop offset="100%" stop-color="#00aa00"/>
+        </linearGradient>
+      </defs>
+      <path d="M50 8 L82 45 L65 45 L65 88 L35 88 L35 45 L18 45 Z"
+            fill="url(#gArrow)" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button class="menu-btn" onclick="showScreen('countdown-screen')">
+    <span>Countdown</span>
+    <svg class="arrow-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="rArrow" x1="30%" y1="10%" x2="70%" y2="90%">
+          <stop offset="0%"   stop-color="#ffaaaa"/>
+          <stop offset="50%"  stop-color="#ff3333"/>
+          <stop offset="100%" stop-color="#aa0000"/>
+        </linearGradient>
+      </defs>
+      <path d="M50 92 L82 55 L65 55 L65 12 L35 12 L35 55 L18 55 Z"
+            fill="url(#rArrow)" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</div>
+
+<!-- ══════════ STOPWATCH ══════════ -->
+<div id="stopwatch-screen" class="screen">
+  <h1>Timer and Countdown</h1>
+  <div class="display-wrapper">
+    <div class="time-display" id="sw-display">00:00:00</div>
+    <div class="ms-display"   id="sw-ms">000</div>
+  </div>
+  <div class="sw-buttons">
+    <button class="sw-btn" id="sw-start-btn" onclick="swToggle()">Start</button>
+    <button class="sw-btn" id="sw-clear-btn" onclick="swClear()">Clear</button>
+  </div>
+  <div class="back-bar" onclick="goBack('stopwatch-screen')">
+    <svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="11,1 1,11 11,21" fill="#22dd22" stroke="#fff" stroke-width="1.5"/>
+      <rect x="10" y="8" width="17" height="6" fill="#22dd22" rx="2"/>
+    </svg>
+    <span>Back</span>
+  </div>
+</div>
+
+<!-- ══════════ COUNTDOWN ══════════ -->
+<div id="countdown-screen" class="screen">
+  <h1>Timer and Countdown</h1>
+  <div class="display-wrapper">
+    <div class="time-display" id="cd-display">00:00:00</div>
+    <div class="ms-display"   id="cd-ms">000</div>
+  </div>
+
+  <div class="cd-keypad">
+    <button class="cd-key num" onclick="cdKey(5)">5</button>
+    <button class="cd-key num" onclick="cdKey(6)">6</button>
+    <button class="cd-key num" onclick="cdKey(7)">7</button>
+    <button class="cd-key num" onclick="cdKey(8)">8</button>
+    <button class="cd-key num" onclick="cdKey(9)">9</button>
+    <button class="cd-key set" onclick="cdSet()">Set</button>
+    <button class="cd-key num" onclick="cdKey(0)">0</button>
+    <button class="cd-key num" onclick="cdKey(1)">1</button>
+    <button class="cd-key num" onclick="cdKey(2)">2</button>
+    <button class="cd-key num" onclick="cdKey(3)">3</button>
+    <button class="cd-key num" onclick="cdKey(4)">4</button>
+    <button class="cd-key clear" onclick="cdClear()">Clear</button>
+  </div>
+
+  <div class="back-bar" onclick="goBack('countdown-screen')">
+    <svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="11,1 1,11 11,21" fill="#22dd22" stroke="#fff" stroke-width="1.5"/>
+      <rect x="10" y="8" width="17" height="6" fill="#22dd22" rx="2"/>
+    </svg>
+    <span>Back</span>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
